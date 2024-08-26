@@ -7,7 +7,7 @@ use std::hash::Hash;
 
 /// The "friend or foe" enum.
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
-#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash, FromPrimitive)]
+#[derive(Copy, Clone, Debug, Default, PartialEq, Eq, Hash, FromPrimitive)]
 pub enum IFF {
     /// Green vs green, red vs red.
     Friend,
@@ -16,18 +16,13 @@ pub enum IFF {
     /// Something very wrong happened.
     Unknown,
     /// Field is not used in this kind of event.
+    #[default]
     None,
-}
-
-impl Default for IFF {
-    fn default() -> Self {
-        IFF::None
-    }
 }
 
 /// Combat result (physical)
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
-#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash, FromPrimitive)]
+#[derive(Copy, Clone, Debug, Default, PartialEq, Eq, Hash, FromPrimitive)]
 pub enum CbtResult {
     /// Good physical hit
     Normal,
@@ -52,20 +47,16 @@ pub enum CbtResult {
     /// Hit was breakbar damage.
     Breakbar,
     /// Field is not used in this kind of event.
+    #[default]
     None,
-}
-
-impl Default for CbtResult {
-    fn default() -> Self {
-        CbtResult::None
-    }
 }
 
 /// Combat activation
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
-#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash, FromPrimitive)]
+#[derive(Copy, Clone, Debug, Default, PartialEq, Eq, Hash, FromPrimitive)]
 pub enum CbtActivation {
     /// Field is not used in this kind of event.
+    #[default]
     None,
     /// Activation without quickness
     Normal,
@@ -79,20 +70,15 @@ pub enum CbtActivation {
     Reset,
 }
 
-impl Default for CbtActivation {
-    fn default() -> Self {
-        CbtActivation::None
-    }
-}
-
 /// Combat state change
 ///
 /// The referenced fields are of the [`CbtEvent`](struct.CbtEvent.html)
 /// struct.
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
-#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash, FromPrimitive)]
+#[derive(Copy, Clone, Debug, Default, PartialEq, Eq, Hash, FromPrimitive)]
 pub enum CbtStateChange {
     /// Field is not used in this kind of event.
+    #[default]
     None,
     /// `src_agent` entered combat.
     ///
@@ -213,17 +199,12 @@ pub enum CbtStateChange {
     BarrierUpdate,
 }
 
-impl Default for CbtStateChange {
-    fn default() -> Self {
-        CbtStateChange::None
-    }
-}
-
 /// Combat buff remove type
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
-#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash, FromPrimitive)]
+#[derive(Copy, Clone, Debug, Default, PartialEq, Eq, Hash, FromPrimitive)]
 pub enum CbtBuffRemove {
     /// Field is not used in this kind of event.
+    #[default]
     None,
     /// All stacks removed.
     All,
@@ -235,12 +216,6 @@ pub enum CbtBuffRemove {
     ///
     /// (Ignore for strip/cleanse calc, use for in/out volume)-
     Manual,
-}
-
-impl Default for CbtBuffRemove {
-    fn default() -> Self {
-        CbtBuffRemove::None
-    }
 }
 
 /// Custom skill ids
@@ -257,9 +232,10 @@ pub enum CbtCustomSkill {
 
 /// Language
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
-#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash, FromPrimitive)]
+#[derive(Copy, Clone, Debug, Default, PartialEq, Eq, Hash, FromPrimitive)]
 pub enum Language {
     /// English.
+    #[default]
     Eng = 0,
     /// French.
     Fre = 2,
@@ -267,12 +243,6 @@ pub enum Language {
     Gem = 3,
     /// Spanish.
     Spa = 4,
-}
-
-impl Default for Language {
-    fn default() -> Self {
-        Language::Eng
-    }
 }
 
 /// Buff formula attributes.
@@ -402,7 +372,7 @@ impl Agent {
     /// Gadgets are entities spawned by some skills, like the "Binding Roots"
     /// spawned by Entangle.
     pub fn is_gadget(&self) -> bool {
-        self.is_elite == std::u32::MAX && (self.prof & 0xffff_0000) == 0xffff_0000
+        self.is_elite == u32::MAX && (self.prof & 0xffff_0000) == 0xffff_0000
     }
 
     /// Checks whether this agent is a character.
@@ -410,12 +380,12 @@ impl Agent {
     /// Characters are entities like clones, pets, minions, spirits, but also
     /// minis.
     pub fn is_character(&self) -> bool {
-        self.is_elite == std::u32::MAX && (self.prof & 0xffff_0000) != 0xffff_0000
+        self.is_elite == u32::MAX && (self.prof & 0xffff_0000) != 0xffff_0000
     }
 
     /// Checks whether this agent is a player.
     pub fn is_player(&self) -> bool {
-        self.is_elite != std::u32::MAX
+        self.is_elite != u32::MAX
     }
 }
 

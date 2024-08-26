@@ -82,7 +82,7 @@
 //! reasons:
 //!
 //! * The only sensible source for logs is the arcdps addon itself, most applications only consume
-//! them.
+//!   them.
 //! * The library was needed for reading support, and writing support has never been a priority.
 //!
 //! While there are legitimate use cases for writing/modification support, they are currently not

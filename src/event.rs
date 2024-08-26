@@ -4,6 +4,7 @@
 use super::raw;
 
 use std::convert::TryFrom;
+use std::fmt::Write;
 use std::io;
 
 use byteorder::{BigEndian, WriteBytesExt, LE};
@@ -549,7 +550,10 @@ fn get_api_guild_string(bytes: &[u8; 16]) -> Option<String> {
     ];
     let result = PACKS
         .iter()
-        .map(|p| p.iter().map(|i| format!("{:02X}", bytes[*i])).collect())
+        .map(|p| p.iter().fold(String::new(), |mut output, i| {
+            let _ = write!(output, "{:02X}", bytes[*i]);
+            output
+        }))
         .collect::<Vec<String>>()
         .join("-");
     Some(result)

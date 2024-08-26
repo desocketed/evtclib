@@ -618,7 +618,7 @@ impl TryFrom<&raw::Agent> for Agent {
             condition: raw_agent.condition,
             instance_id: 0,
             first_aware: 0,
-            last_aware: u64::max_value(),
+            last_aware: u64::MAX,
             master_agent: None,
             phantom_data: PhantomData,
         })
