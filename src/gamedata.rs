@@ -1213,7 +1213,10 @@ mod tests {
 
         assert!(Ankka.partial_cmp(&Dragonvoid).is_none());
 
-        assert_eq!(ValeGuardian.partial_cmp(&ValeGuardian), Some(Ordering::Equal));
+        assert_eq!(
+            ValeGuardian.partial_cmp(&ValeGuardian),
+            Some(Ordering::Equal)
+        );
         assert_eq!(Slothasor.partial_cmp(&Slothasor), Some(Ordering::Equal));
         assert_eq!(Ai.partial_cmp(&Ai), Some(Ordering::Equal));
     }
