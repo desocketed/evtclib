@@ -8,6 +8,20 @@ use std::{
 };
 use thiserror::Error;
 
+/// The different rulesets, affecting skill & trait balancing.
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
+pub enum Ruleset {
+    /// Player-versus-Environment.
+    ///
+    /// Active in open world, raids, strikes, fractals, ...
+    PvE,
+    /// World-versus-World.
+    WvW,
+    /// (Structured) Player-versus-Player.
+    PvP,
+}
+
 /// The game mode in which a log was produced.
 ///
 /// Note that the distinction made here is relatively arbitrary, but hopefully still useful. In
