@@ -3,6 +3,28 @@
 All notable changes to this project will be documented in this file.
 
 ## Unreleased
+### Added
+- Raw statechange definitions for `STATRESET`, `EXTENSION`,
+  `APIDELAYED`, `INSTANCESTART`, `RATEHEALTH`,
+  `LAST90BEFOREDOWN`, `EFFECT`, `IDTOGUID`, `LOGNPCUPDATE`,
+  `IDLEEVENT`, `EXTENSIONCOMBAT`, `FRACTALSCALE`, `EFFECT2`,
+  `RULESET`, `SQUADMARKER`, `ARCBUILD`, `GLIDER` and `STUNBREAK`.
+- The `gamemode::Ruleset` enum.
+- New `EventKinds`:
+  - `EventKind::BarrierUpdate`
+  - `EventKind::StatReset`
+  - `EventKind::InstanceStart`
+  - `EventKind::LogNpcUpdate`
+  - `EventKind::FractalScale`
+  - `EventKind::Ruleset`
+  - `EventKind::SquadMarker`
+  - `EventKind::ArcBuild`
+  - `EventKind::Glider`
+  - `EventKind::Stunbreak`
+- A `PartialOrd` implementation for `gamemode::Encounter`.
+
+### Changed
+- `FromRawEventError::UnexpectedReplInfo` is now `UnexpectedInternalEvent`.
 
 ## 0.7.3 - 2022-05-11
 ### Added
