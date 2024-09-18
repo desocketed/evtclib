@@ -22,6 +22,7 @@ All notable changes to this project will be documented in this file.
   - `EventKind::Glider`
   - `EventKind::Stunbreak`
 - A `PartialOrd` implementation for `gamemode::Encounter`.
+- `{Boss, Encounter}::Kanaxai`
 
 ### Changed
 - `FromRawEventError::UnexpectedReplInfo` is now `UnexpectedInternalEvent`.

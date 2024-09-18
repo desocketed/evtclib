@@ -119,6 +119,7 @@ pub fn for_log<'l>(log: &'l Log) -> Option<Box<dyn Analyzer + 'l>> {
         | Encounter::MediumKittyGolem
         | Encounter::LargeKittyGolem => Some(Box::new(raids::GenericRaid::new(log))),
 
+        Encounter::Kanaxai => Some(Box::new(fractals::GenericFractal::new(log))),
         Encounter::Ai => Some(Box::new(fractals::Ai::new(log))),
         Encounter::Skorvald => Some(Box::new(fractals::Skorvald::new(log))),
         Encounter::Artsariiv
