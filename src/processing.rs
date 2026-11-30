@@ -116,7 +116,9 @@ fn get_agent_by_addr(agents: &mut [Agent], addr: u64) -> Option<&mut Agent> {
 fn set_agent_awares(data: &raw::Evtc, agents: &mut [Agent]) -> Result<(), EvtcError> {
     for event in &data.events {
         // Unknown (newer) statechanges are skipped, as arcdps advises
-        if raw::CbtStateChange::from_u8(event.is_statechange) == Some(raw::CbtStateChange::None) {
+        if raw::CbtStateChange::from_u8(event.is_statechange)
+            .is_some_and(raw::CbtStateChange::is_combat)
+        {
             if let Some(current_agent) = get_agent_by_addr(agents, event.src_agent) {
                 current_agent.set_instance_id(event.src_instid);
                 if current_agent.first_aware() == 0 {
@@ -131,7 +133,10 @@ fn set_agent_awares(data: &raw::Evtc, agents: &mut [Agent]) -> Result<(), EvtcEr
 
 fn set_agent_masters(data: &raw::Evtc, agents: &mut [Agent]) -> Result<(), EvtcError> {
     for event in &data.events {
-        if event.src_master_instid != 0 {
+        // Unknown (newer) statechanges are skipped, as arcdps advises: they might store something
+        // else in this field.
+        let is_known = raw::CbtStateChange::from_u8(event.is_statechange).is_some();
+        if is_known && event.src_master_instid != 0 {
             let mut master_addr = None;
             for agent in &*agents {
                 if agent.instance_id() == event.src_master_instid
