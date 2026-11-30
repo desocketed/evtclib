@@ -674,20 +674,20 @@ impl TryFrom<&raw::CbtEvent> for Event {
             },
             CbtStateChange::Position => EventKind::Position {
                 agent_addr: raw_event.src_agent,
-                x: f32::from_bits((raw_event.dst_agent >> 32) as u32),
-                y: f32::from_bits((raw_event.dst_agent & 0xffff_ffff) as u32),
+                x: f32::from_bits((raw_event.dst_agent & 0xffff_ffff) as u32),
+                y: f32::from_bits((raw_event.dst_agent >> 32) as u32),
                 z: f32::from_bits(raw_event.value as u32),
             },
             CbtStateChange::Velocity => EventKind::Velocity {
                 agent_addr: raw_event.src_agent,
-                x: f32::from_bits((raw_event.dst_agent >> 32) as u32),
-                y: f32::from_bits((raw_event.dst_agent & 0xffff_ffff) as u32),
+                x: f32::from_bits((raw_event.dst_agent & 0xffff_ffff) as u32),
+                y: f32::from_bits((raw_event.dst_agent >> 32) as u32),
                 z: f32::from_bits(raw_event.value as u32),
             },
             CbtStateChange::Facing => EventKind::Facing {
                 agent_addr: raw_event.src_agent,
-                x: f32::from_bits((raw_event.dst_agent >> 32) as u32),
-                y: f32::from_bits((raw_event.dst_agent & 0xffff_ffff) as u32),
+                x: f32::from_bits((raw_event.dst_agent & 0xffff_ffff) as u32),
+                y: f32::from_bits((raw_event.dst_agent >> 32) as u32),
             },
             CbtStateChange::MapId => EventKind::MapId {
                 map_id: raw_event.src_agent,
@@ -769,9 +769,9 @@ impl TryFrom<&raw::CbtEvent> for Event {
                 }
             },
             CbtStateChange::SquadMarker => EventKind::SquadMarker {
-                x: f32::from_bits((raw_event.src_agent >> 32) as u32),
-                y: f32::from_bits((raw_event.src_agent & 0xffff_ffff) as u32),
-                z: f32::from_bits((raw_event.dst_agent >> 32) as u32),
+                x: f32::from_bits((raw_event.src_agent & 0xffff_ffff) as u32),
+                y: f32::from_bits((raw_event.src_agent >> 32) as u32),
+                z: f32::from_bits((raw_event.dst_agent & 0xffff_ffff) as u32),
                 marker_index: raw_event.skillid as u8,
             },
             CbtStateChange::ArcBuild => {
@@ -796,7 +796,6 @@ impl TryFrom<&raw::CbtEvent> for Event {
                 if raw_event.dst_agent == 0 {
                     EventKind::EffectGround {
                         source_agent_addr: raw_event.src_agent,
-                        // HACK: X and Y seem backwards
                         x: f32::from_le_bytes(raw_event.value.to_le_bytes()),
                         y: f32::from_le_bytes(raw_event.buff_dmg.to_le_bytes()),
                         z: f32::from_le_bytes(raw_event.overstack_value.to_le_bytes()),
