@@ -1,0 +1,29 @@
+nov.15.2026: evtc: added ability flags to CBTS_ABILITYINFO.
+nov.15.2026: evtc: added CBTS_ANIMATIONSPEED.
+oct.23.2026: evtc: fix time offset applying to buffs.
+oct.21.2026: evtc: fixed CBTS_AGENTINFO not happening for already-spawned agents or gadgets.
+oct.21.2026: evtc: fixed CBTS_TRANSFORMATION not happening for already-spawned agents.
+oct.21.2026: evtc: added CBTS_PVPSCOREUPDATE.
+oct.21.2026: evtc: renamed and updated CBTS_ABILITYTIMING (underwater, index, full data).
+oct.21.2026: evtc: renamed and updated CBTS_ABILITYINFO (loop step counts).
+oct.21.2026: evtc: added CBTS_ABILITYSTEP.
+sep.29.2026: evtc: maybe fixed some false positives on cbts_stunbreak.
+sep.29.2026: evtc: added CBTS_AGENTINFO.
+sep.20.2026: evtc: events created from server messages will have an even time, non-server odd.
+sep.20.2026: evtc: added CBTS_FLYTO for skills eg nova launch.
+sep.20.2026: api: removed teamchange from realtime.
+sep.20.2026: api: removed animationstart from realtime.
+sep.20.2026: api: removed animationstop from realtime.
+sep.20.2026: api: removed weapswap from realtime.
+sep.15.2026: evtc: maybe fixed garbage position/velocity/facing events leaking in.
+sep.15.2026: evtc: fixed/added CBTS_TELEPORT workaround when dead.
+sep.15.2026: evtc: added ping to CBTS_TICK.
+sep.15.2026: evtc: fixed CBTS_JUMP not being created.
+sep.15.2026: evtc: added CBTS_GADGETMODELINFO.
+sep.15.2026: evtc: log non-squad buffremove events if the buff source was a squadmember in non-instance logs.
+sep.15.2026: evtc: log non-squad animationstop events if the animationstart had a squadmember target in non-instance logs.
+sep.15.2026: evtc: prevent reading uninitialized data when creating pseudo-id for some gadgets.
+sep.15.2026: evtc: moved CBTS_WVWTEAMS to end-of-log to prevent 0 fields, not compatible (disabled) for realtime.
+aug.11.2026: evtc: changed player arc-incrementing-id to use a pseudo-account u64 rather than next increment.
+aug.11.2026: evtc: added CBTS_TELEPORT.
+aug.11.2026: evtc: added CBTS_JUMP.
