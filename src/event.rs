@@ -809,8 +809,8 @@ impl TryFrom<&raw::CbtEvent> for Event {
                         effect_id: u32::from_le_bytes(
                             [raw_event.is_buffremove, raw_event.is_ninety, raw_event.is_fifty, raw_event.is_moving]),
                         orientation_x: i16::from_le_bytes([raw_event.is_shields, raw_event.is_offcycle]),
-                        orientation_y: (raw_event.padding_end & 0xffff0000 >> 16) as i16,
-                        orientation_z: (raw_event.padding_end & 0x0000ffff) as i16,
+                        orientation_y: (raw_event.padding_end & 0xffff) as i16,
+                        orientation_z: (raw_event.padding_end >> 16) as i16,
                         static_platform: raw_event.is_flanking != 0,
                     }
                 } else {
@@ -821,8 +821,8 @@ impl TryFrom<&raw::CbtEvent> for Event {
                         effect_id: u32::from_le_bytes(
                             [raw_event.is_buffremove, raw_event.is_ninety, raw_event.is_fifty, raw_event.is_moving]),
                         orientation_x: i16::from_le_bytes([raw_event.is_shields, raw_event.is_offcycle]),
-                        orientation_y: (raw_event.padding_end & 0xffff0000 >> 16) as i16,
-                        orientation_z: (raw_event.padding_end & 0x0000ffff) as i16,
+                        orientation_y: (raw_event.padding_end & 0xffff) as i16,
+                        orientation_z: (raw_event.padding_end >> 16) as i16,
                         static_platform: raw_event.is_flanking != 0,
                     }
                 }
