@@ -23,7 +23,6 @@ All notable changes to this project will be documented in this file.
   - `EventKind::Stunbreak`
 - A `PartialOrd` implementation for `gamemode::Encounter`.
 - `{Boss, Encounter}::Kanaxai`
-- Visions of Eternity elite specializations
 
 ### Changed
 - `FromRawEventError::UnexpectedReplInfo` is now `UnexpectedInternalEvent`.

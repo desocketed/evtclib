@@ -7,6 +7,8 @@ use std::{
     path::Path,
 };
 
+use num_traits::FromPrimitive as _;
+
 use super::{raw, Agent, Event, EvtcError, Log};
 
 /// Main function to turn a low-level [`Evtc`][raw::Evtc] to a high-level [`Log`][Log].
@@ -113,7 +115,8 @@ fn get_agent_by_addr(agents: &mut [Agent], addr: u64) -> Option<&mut Agent> {
 
 fn set_agent_awares(data: &raw::Evtc, agents: &mut [Agent]) -> Result<(), EvtcError> {
     for event in &data.events {
-        if event.is_statechange == raw::CbtStateChange::None {
+        // Unknown (newer) statechanges are skipped, as arcdps advises
+        if raw::CbtStateChange::from_u8(event.is_statechange) == Some(raw::CbtStateChange::None) {
             if let Some(current_agent) = get_agent_by_addr(agents, event.src_agent) {
                 current_agent.set_instance_id(event.src_instid);
                 if current_agent.first_aware() == 0 {

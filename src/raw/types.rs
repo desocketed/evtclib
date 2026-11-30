@@ -1,7 +1,7 @@
 //! Raw evtc structs.
 //!
 //! This module contains the translated definitions from arcdps's C structs.
-use num_derive::FromPrimitive;
+use num_derive::{FromPrimitive, ToPrimitive};
 
 use std::hash::Hash;
 
@@ -53,7 +53,7 @@ pub enum CbtResult {
 
 /// Combat activation
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
-#[derive(Copy, Clone, Debug, Default, PartialEq, Eq, Hash, FromPrimitive)]
+#[derive(Copy, Clone, Debug, Default, PartialEq, Eq, Hash, ToPrimitive, FromPrimitive)]
 pub enum CbtActivation {
     /// Field is not used in this kind of event.
     #[default]
@@ -395,25 +395,25 @@ pub struct CbtEvent {
     pub src_master_instid: u16,
     /// Master destination agent map instance id if destination is a minion/pet.
     pub dst_master_instid: u16,
-    pub iff: IFF,
+    pub iff: u8,
     /// Buff application, removal or damage event.
     pub buff: u8,
-    pub result: CbtResult,
-    pub is_activation: CbtActivation,
-    pub is_buffremove: CbtBuffRemove,
+    pub result: u8,
+    pub is_activation: u8,
+    pub is_buffremove: u8,
     /// Source agent health was over 90%.
-    pub is_ninety: bool,
+    pub is_ninety: u8,
     /// Target agent health was under 90%.
-    pub is_fifty: bool,
+    pub is_fifty: u8,
     /// Source agent was moving.
-    pub is_moving: bool,
-    pub is_statechange: CbtStateChange,
+    pub is_moving: u8,
+    pub is_statechange: u8,
     /// Target agent was not facing source.
-    pub is_flanking: bool,
+    pub is_flanking: u8,
     /// All or part damage was vs. barrier/shield.
-    pub is_shields: bool,
+    pub is_shields: u8,
     /// False if buff dmg happened during tick, true otherwise.
-    pub is_offcycle: bool,
+    pub is_offcycle: u8,
     /// Padding for some events.
     pub padding_end: u32,
 }

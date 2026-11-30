@@ -32,7 +32,7 @@ criterion = { version = "0.3", features = ["html_reports"] }
 
 [dependencies]
 num-traits = "0.2"
-num-derive = "0.3"
+num-derive = "0.4"
 thiserror = "1.0"
 byteorder = "1"
 getset = "0.1"

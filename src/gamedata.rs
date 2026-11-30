@@ -952,17 +952,6 @@ pub enum EliteSpec {
     Virtuoso = 66,
     Harbinger = 64,
     Vindicator = 69,
-
-    // Visions of Eternity elites:
-    Luminary = 81,
-    Paragon = 74,
-    Amalgam = 75,
-    Galeshot = 78,
-    Antiquary = 77,
-    Evoker = 80,
-    Troubadour = 73,
-    Ritualist = 76,
-    Conduit = 79,
 }
 
 impl FromStr for EliteSpec {
@@ -1000,16 +989,6 @@ impl FromStr for EliteSpec {
             "harbinger" => Ok(EliteSpec::Harbinger),
             "vindicator" => Ok(EliteSpec::Vindicator),
 
-            "luminary" => Ok(EliteSpec::Luminary),
-            "paragon" => Ok(EliteSpec::Paragon),
-            "amalgam" => Ok(EliteSpec::Amalgam),
-            "galeshot" => Ok(EliteSpec::Galeshot),
-            "antiquary" => Ok(EliteSpec::Antiquary),
-            "evoker" => Ok(EliteSpec::Evoker),
-            "troubadour" => Ok(EliteSpec::Troubadour),
-            "ritualist" => Ok(EliteSpec::Ritualist),
-            "conduit" => Ok(EliteSpec::Conduit),
-
             _ => Err(ParseEliteSpecError(s.to_owned())),
         }
     }
@@ -1045,15 +1024,6 @@ impl Display for EliteSpec {
             EliteSpec::Virtuoso => "Virtuoso",
             EliteSpec::Harbinger => "Harbinger",
             EliteSpec::Vindicator => "Vindicator",
-            EliteSpec::Luminary => "Luminary",
-            EliteSpec::Paragon => "Paragon",
-            EliteSpec::Amalgam => "Amalgam",
-            EliteSpec::Galeshot => "Galeshot",
-            EliteSpec::Antiquary => "Antiquary",
-            EliteSpec::Evoker => "Evoker",
-            EliteSpec::Troubadour => "Troubadour",
-            EliteSpec::Ritualist => "Ritualist",
-            EliteSpec::Conduit => "Conduit",
         };
         write!(f, "{}", name)
     }
@@ -1067,15 +1037,15 @@ impl EliteSpec {
     pub fn profession(self) -> Profession {
         use EliteSpec::*;
         match self {
-            Dragonhunter | Firebrand | Willbender | Luminary => Profession::Guardian,
-            Berserker | Spellbreaker | Bladesworn | Paragon => Profession::Warrior,
-            Scrapper | Holosmith | Mechanist | Amalgam => Profession::Engineer,
-            Druid | Soulbeast | Untamed | Galeshot => Profession::Ranger,
-            Daredevil | Deadeye | Specter | Antiquary => Profession::Thief,
-            Tempest | Weaver | Catalyst | Evoker => Profession::Elementalist,
-            Chronomancer | Mirage | Virtuoso | Troubadour => Profession::Mesmer,
-            Reaper | Scourge | Harbinger | Ritualist => Profession::Necromancer,
-            Herald | Renegade | Vindicator | Conduit => Profession::Revenant,
+            Dragonhunter | Firebrand | Willbender => Profession::Guardian,
+            Berserker | Spellbreaker | Bladesworn => Profession::Warrior,
+            Scrapper | Holosmith | Mechanist => Profession::Engineer,
+            Druid | Soulbeast | Untamed => Profession::Ranger,
+            Daredevil | Deadeye | Specter => Profession::Thief,
+            Tempest | Weaver | Catalyst => Profession::Elementalist,
+            Chronomancer | Mirage | Virtuoso => Profession::Mesmer,
+            Reaper | Scourge | Harbinger => Profession::Necromancer,
+            Herald | Renegade | Vindicator => Profession::Revenant,
         }
     }
 }

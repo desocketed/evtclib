@@ -69,7 +69,6 @@
 //! * [C++ output code](https://www.deltaconnected.com/arcdps/evtc/writeencounter.cpp)
 
 use byteorder::{LittleEndian, ReadBytesExt, LE};
-use num_traits::FromPrimitive;
 use std::io::{self, ErrorKind, Read};
 use thiserror::Error;
 
@@ -347,19 +346,18 @@ pub fn parse_event_rev0<R: Read>(mut input: R) -> ParseResult<CbtEvent> {
     let mut skip = [0; 9];
     input.read_exact(&mut skip)?;
 
-    let iff = IFF::from_u8(input.read_u8()?).unwrap_or(IFF::None);
+    let iff = input.read_u8().unwrap_or_default();
     let buff = input.read_u8()?;
-    let result = CbtResult::from_u8(input.read_u8()?).unwrap_or(CbtResult::None);
-    let is_activation = CbtActivation::from_u8(input.read_u8()?).unwrap_or(CbtActivation::None);
-    let is_buffremove = CbtBuffRemove::from_u8(input.read_u8()?).unwrap_or(CbtBuffRemove::None);
-    let is_ninety = input.read_u8()? != 0;
-    let is_fifty = input.read_u8()? != 0;
-    let is_moving = input.read_u8()? != 0;
-    let statechange = input.read_u8()?;
-    let is_statechange =
-        CbtStateChange::from_u8(statechange).ok_or(ParseError::UnknownStateChange(statechange));
-    let is_flanking = input.read_u8()? != 0;
-    let is_shields = input.read_u8()? != 0;
+    let result = input.read_u8()?;
+    let is_activation = input.read_u8()?;
+    let is_buffremove = input.read_u8()?;
+    let is_ninety = input.read_u8()?;
+    let is_fifty = input.read_u8()?;
+    let is_moving = input.read_u8()?;
+    let is_statechange = input.read_u8()?;
+    // CbtStateChange::from_u8(statechange).ok_or(ParseError::UnknownStateChange(statechange));
+    let is_flanking = input.read_u8()?;
+    let is_shields = input.read_u8()?;
 
     // Two more bytes of internal tracking garbage.
     input.read_u16::<LE>()?;
@@ -384,10 +382,10 @@ pub fn parse_event_rev0<R: Read>(mut input: R) -> ParseResult<CbtEvent> {
         is_ninety,
         is_fifty,
         is_moving,
-        is_statechange: is_statechange?,
+        is_statechange,
         is_flanking,
         is_shields,
-        is_offcycle: false,
+        is_offcycle: 0,
         padding_end: 0,
     })
 }
@@ -410,20 +408,19 @@ pub fn parse_event_rev1<R: Read>(mut input: R) -> ParseResult<CbtEvent> {
     let src_master_instid = input.read_u16::<LE>()?;
     let dst_master_instid = input.read_u16::<LE>()?;
 
-    let iff = IFF::from_u8(input.read_u8()?).unwrap_or(IFF::None);
+    let iff = input.read_u8()?;
     let buff = input.read_u8()?;
-    let result = CbtResult::from_u8(input.read_u8()?).unwrap_or(CbtResult::None);
-    let is_activation = CbtActivation::from_u8(input.read_u8()?).unwrap_or(CbtActivation::None);
-    let is_buffremove = CbtBuffRemove::from_u8(input.read_u8()?).unwrap_or(CbtBuffRemove::None);
-    let is_ninety = input.read_u8()? != 0;
-    let is_fifty = input.read_u8()? != 0;
-    let is_moving = input.read_u8()? != 0;
-    let statechange = input.read_u8()?;
-    let is_statechange =
-        CbtStateChange::from_u8(statechange).ok_or(ParseError::UnknownStateChange(statechange));
-    let is_flanking = input.read_u8()? != 0;
-    let is_shields = input.read_u8()? != 0;
-    let is_offcycle = input.read_u8()? != 0;
+    let result = input.read_u8()?;
+    let is_activation = input.read_u8()?;
+    let is_buffremove = input.read_u8()?;
+    let is_ninety = input.read_u8()?;
+    let is_fifty = input.read_u8()?;
+    let is_moving = input.read_u8()?;
+    let is_statechange = input.read_u8()?;
+    // CbtStateChange::from_u8(statechange).ok_or(ParseError::UnknownStateChange(statechange));
+    let is_flanking = input.read_u8()?;
+    let is_shields = input.read_u8()?;
+    let is_offcycle = input.read_u8()?;
 
     // Should only be padding in most cases, but could also be useful for some events (like
     // STACKRESET).
@@ -449,7 +446,7 @@ pub fn parse_event_rev1<R: Read>(mut input: R) -> ParseResult<CbtEvent> {
         is_ninety,
         is_fifty,
         is_moving,
-        is_statechange: is_statechange?,
+        is_statechange,
         is_flanking,
         is_shields,
         is_offcycle,

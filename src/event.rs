@@ -14,7 +14,7 @@ use thiserror::Error;
 
 /// Any error that can occur when trying to convert a raw [`CbtEvent`][raw::CbtEvent] to a
 /// [`Event`][Event].
-#[derive(Clone, Debug, Error)]
+#[derive(Debug, Error)]
 pub enum FromRawEventError {
     #[error("event contains an unknown state change: {0:?}")]
     UnknownStateChange(raw::CbtStateChange),
@@ -26,6 +26,8 @@ pub enum FromRawEventError {
     UnknownRuleset,
     #[error("the event contains invalid text")]
     InvalidText,
+    #[error(transparent)]
+    ParseError(raw::ParseError),
     #[error("an unexpected internal event was found")]
     UnexpectedInternalEvent,
 }
@@ -269,6 +271,66 @@ pub enum EventKind {
         agent_addr: u64,
         remaining_duration: i32,
     },
+
+    /// A graphical effect positioned in the world.
+    EffectGround {
+        /// The agent that caused this effect.
+        source_agent_addr: u64,
+
+        /// The X position of the effect.
+        x: f32,
+
+        /// The Y position of the effect.
+        y: f32,
+
+        /// The Z position of the effect.
+        z: f32,
+
+        /// How long (in milliseconds) the effect lasts.
+        duration: u32,
+
+        /// A Trackable ID of the effect.
+        effect_id: u32,
+
+        /// The X orientation of the effect times 1000
+        orientation_x: i16,
+
+        /// The Y orientation of the effect times 1000
+        orientation_y: i16,
+
+        /// The Z orientation of the effect times 1000
+        orientation_z: i16,
+
+        /// Whether the effect is on a static or moving platform.
+        static_platform: bool,
+    },
+
+    /// A graphical effect positioned on an agent.
+    EffectAgent {
+        /// The agent that caused this effect.
+        source_agent_addr: u64,
+
+        /// The agent the effect is attached to.
+        destination_agent_addr: u64,
+
+        /// How long (in milliseconds) the effect lasts.
+        duration: u8,
+
+        /// A Trackable ID of the effect.
+        effect_id: u32,
+
+        /// The X orientation of the effect times 1000
+        orientation_x: i16,
+
+        /// The Y orientation of the effect times 1000
+        orientation_y: i16,
+
+        /// The Z orientation of the effect times 1000
+        orientation_z: i16,
+
+        /// Whether the effect is on a static or moving platform.
+        static_platform: bool,
+    },
 }
 
 /// A higher-level representation of a combat event.
@@ -349,7 +411,12 @@ impl TryFrom<&raw::CbtEvent> for Event {
     /// * `raw_event` - the raw event to transform.
     fn try_from(raw_event: &raw::CbtEvent) -> Result<Self, Self::Error> {
         use raw::CbtStateChange;
-        let kind = match raw_event.is_statechange {
+        let state_change = CbtStateChange::from_u8(raw_event.is_statechange).ok_or(
+            FromRawEventError::ParseError(raw::ParseError::UnknownStateChange(
+                raw_event.is_statechange,
+            )),
+        )?;
+        let kind = match state_change {
             // Check for state change events first.
             CbtStateChange::EnterCombat => EventKind::EnterCombat {
                 agent_addr: raw_event.src_agent,
@@ -535,6 +602,42 @@ impl TryFrom<&raw::CbtEvent> for Event {
                 agent_addr: raw_event.src_agent,
                 remaining_duration: raw_event.value,
             },
+            CbtStateChange::Effect2 => {
+                if raw_event.dst_agent == 0 {
+                    EventKind::EffectGround {
+                        source_agent_addr: raw_event.src_agent,
+                        // HACK: X and Y seem backwards
+                        x: f32::from_le_bytes(raw_event.value.to_le_bytes()),
+                        y: f32::from_le_bytes(raw_event.buff_dmg.to_le_bytes()),
+                        z: f32::from_le_bytes(raw_event.overstack_value.to_le_bytes()),
+                        duration: u32::from_le_bytes(
+                            [
+                                raw_event.iff,
+                                raw_event.buff,
+                                raw_event.result,
+                                raw_event.is_activation
+                            ]),
+                        effect_id: u32::from_le_bytes(
+                            [raw_event.is_buffremove, raw_event.is_ninety, raw_event.is_fifty, raw_event.is_moving]),
+                        orientation_x: i16::from_le_bytes([raw_event.is_shields, raw_event.is_offcycle]),
+                        orientation_y: (raw_event.padding_end & 0xffff0000 >> 16) as i16,
+                        orientation_z: (raw_event.padding_end & 0x0000ffff) as i16,
+                        static_platform: raw_event.is_flanking != 0,
+                    }
+                } else {
+                    EventKind::EffectAgent {
+                        source_agent_addr: raw_event.src_agent,
+                        destination_agent_addr: raw_event.dst_agent,
+                        duration: raw_event.iff,
+                        effect_id: u32::from_le_bytes(
+                            [raw_event.is_buffremove, raw_event.is_ninety, raw_event.is_fifty, raw_event.is_moving]),
+                        orientation_x: i16::from_le_bytes([raw_event.is_shields, raw_event.is_offcycle]),
+                        orientation_y: (raw_event.padding_end & 0xffff0000 >> 16) as i16,
+                        orientation_z: (raw_event.padding_end & 0x0000ffff) as i16,
+                        static_platform: raw_event.is_flanking != 0,
+                    }
+                }
+            },
             // XXX: implement proper handling of those events!
             CbtStateChange::BuffInfo
             | CbtStateChange::BuffFormula
@@ -544,7 +647,6 @@ impl TryFrom<&raw::CbtEvent> for Event {
             | CbtStateChange::BreakbarPercent
             | CbtStateChange::RateHealth
             | CbtStateChange::IdToGuid
-            | CbtStateChange::Effect2
             // Probably not too useful for us:
             | CbtStateChange::Extension
             | CbtStateChange::ApiDelayed
@@ -553,7 +655,7 @@ impl TryFrom<&raw::CbtEvent> for Event {
             | CbtStateChange::Last90BeforeDown
             | CbtStateChange::Effect => {
                 return Err(FromRawEventError::UnknownStateChange(
-                    raw_event.is_statechange,
+                    state_change
                 ))
             }
 
@@ -562,24 +664,27 @@ impl TryFrom<&raw::CbtEvent> for Event {
         Ok(Event {
             time: raw_event.time,
             kind,
-            is_ninety: raw_event.is_ninety,
-            is_fifty: raw_event.is_fifty,
-            is_moving: raw_event.is_moving,
-            is_flanking: raw_event.is_flanking,
-            is_shields: raw_event.is_shields,
+            is_ninety: raw_event.is_ninety != 0,
+            is_fifty: raw_event.is_fifty != 0,
+            is_moving: raw_event.is_moving != 0,
+            is_flanking: raw_event.is_flanking != 0,
+            is_shields: raw_event.is_shields != 0,
         })
     }
 }
 
 fn check_activation(raw_event: &raw::CbtEvent) -> Result<EventKind, FromRawEventError> {
-    use raw::CbtActivation;
+    use crate::raw::CbtActivation;
+
     match raw_event.is_activation {
-        CbtActivation::None => check_buffremove(raw_event),
+        0 => check_buffremove(raw_event),
 
         activation => Ok(EventKind::SkillUse {
             source_agent_addr: raw_event.src_agent,
             skill_id: raw_event.skillid,
-            activation: match activation {
+            activation: match CbtActivation::from_u8(activation)
+                .ok_or(FromRawEventError::ParseError(raw::ParseError::InvalidData))?
+            {
                 CbtActivation::Quickness => Activation::Quickness(raw_event.value),
                 CbtActivation::Normal => Activation::Normal(raw_event.value),
                 CbtActivation::CancelFire => Activation::CancelFire(raw_event.value),
@@ -594,28 +699,49 @@ fn check_activation(raw_event: &raw::CbtEvent) -> Result<EventKind, FromRawEvent
 
 fn check_buffremove(raw_event: &raw::CbtEvent) -> Result<EventKind, FromRawEventError> {
     use raw::CbtBuffRemove;
-    match raw_event.is_buffremove {
-        CbtBuffRemove::None => check_damage(raw_event),
-
-        removal => Ok(EventKind::BuffRemove {
+    match CbtBuffRemove::from_u8(raw_event.is_buffremove)
+        .ok_or(FromRawEventError::ParseError(raw::ParseError::InvalidData))?
+    {
+        CbtBuffRemove::All => Ok(EventKind::BuffRemove {
             source_agent_addr: raw_event.src_agent,
             destination_agent_addr: raw_event.dst_agent,
             buff_id: raw_event.skillid,
             total_duration: raw_event.value,
             longest_stack: raw_event.buff_dmg,
-            removal,
+            removal: CbtBuffRemove::All,
         }),
+        CbtBuffRemove::Single => Ok(EventKind::BuffRemove {
+            source_agent_addr: raw_event.src_agent,
+            destination_agent_addr: raw_event.dst_agent,
+            buff_id: raw_event.skillid,
+            total_duration: raw_event.value,
+            longest_stack: raw_event.buff_dmg,
+            removal: CbtBuffRemove::Single,
+        }),
+        CbtBuffRemove::Manual => Ok(EventKind::BuffRemove {
+            source_agent_addr: raw_event.src_agent,
+            destination_agent_addr: raw_event.dst_agent,
+            buff_id: raw_event.skillid,
+            total_duration: raw_event.value,
+            longest_stack: raw_event.buff_dmg,
+            removal: CbtBuffRemove::Manual,
+        }),
+        _ => check_damage(raw_event),
     }
 }
 
 fn check_damage(raw_event: &raw::CbtEvent) -> Result<EventKind, FromRawEventError> {
-    if raw_event.buff == 0 && raw_event.iff == raw::IFF::Foe && raw_event.dst_agent != 0 {
+    if raw_event.buff == 0
+        && raw::IFF::from_u8(raw_event.iff).unwrap_or_default() == raw::IFF::Foe
+        && raw_event.dst_agent != 0
+    {
         Ok(EventKind::Physical {
             source_agent_addr: raw_event.src_agent,
             destination_agent_addr: raw_event.dst_agent,
             skill_id: raw_event.skillid,
             damage: raw_event.value,
-            result: raw_event.result,
+            result: raw::CbtResult::from_u8(raw_event.result)
+                .ok_or(FromRawEventError::ParseError(raw::ParseError::InvalidData))?,
         })
     } else if raw_event.buff == 1
         && raw_event.buff_dmg != 0
