@@ -9,8 +9,8 @@ mod types;
 use zip::ZipArchive;
 
 pub use self::types::{
-    Agent, CbtActivation, CbtBuffRemove, CbtCustomSkill, CbtEvent, CbtResult, CbtStateChange,
-    Language, Skill, IFF,
+    Agent, Attribute, BuffCategory, CbtActivation, CbtBuffRemove, CbtCustomSkill, CbtEvent,
+    CbtResult, CbtStateChange, Language, Skill, IFF,
 };
 
 pub mod parser;

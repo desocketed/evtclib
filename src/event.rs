@@ -331,6 +331,196 @@ pub enum EventKind {
         /// Whether the effect is on a static or moving platform.
         static_platform: bool,
     },
+
+    /// The duration of an active buff stack has changed.
+    BuffChange {
+        agent_addr: u64,
+        buff_id: u32,
+        stack_id: u32,
+        /// By how much the duration changed, in milliseconds.
+        duration_change: i32,
+        /// The new duration in milliseconds.
+        new_duration: u32,
+    },
+
+    /// A missile has been created.
+    ///
+    /// The missile is identified by its `tracking_id` in the events that follow.
+    MissileCreate {
+        source_agent_addr: u64,
+        x: f32,
+        y: f32,
+        z: f32,
+        skill_id: u32,
+        /// The skin of the missile (players only).
+        skin_id: u32,
+        tracking_id: u32,
+    },
+
+    /// A missile has been launched.
+    ///
+    /// A missile can be launched more than once, for example when it is reflected.
+    MissileLaunch {
+        source_agent_addr: u64,
+        /// The agent that the missile is launched at, or 0.
+        target_agent_addr: u64,
+        target_x: f32,
+        target_y: f32,
+        target_z: f32,
+        x: f32,
+        y: f32,
+        z: f32,
+        skill_id: u32,
+        /// The speed of the missile, as given by arcdps.
+        speed: i16,
+        /// The radius of the motion, as given by arcdps.
+        motion_radius: i16,
+        first_launch: bool,
+        tracking_id: u32,
+    },
+
+    /// A missile has been removed.
+    MissileRemove {
+        source_agent_addr: u64,
+        x: f32,
+        y: f32,
+        z: f32,
+        skill_id: u32,
+        /// The total friendly fire damage.
+        friendly_fire_damage: i32,
+        /// Whether the missile hit at least one enemy along the way.
+        hit: bool,
+        tracking_id: u32,
+    },
+
+    /// A graphical effect has been played on the ground.
+    ///
+    /// This is what arcdps writes instead of [`EventKind::EffectGround`] since 2025-05-26.
+    EffectGroundCreate {
+        /// The agent that caused this effect, or 0.
+        source_agent_addr: u64,
+        x: f32,
+        y: f32,
+        z: f32,
+        /// The orientation of the effect times 1000.
+        orientation_x: i16,
+        orientation_y: i16,
+        orientation_z: i16,
+        /// The id of the effect.
+        ///
+        /// The id is volatile and depends on the game build.
+        effect_id: u32,
+        /// How long (in milliseconds) the effect lasts. If this is zero, the effect may have a
+        /// fixed duration.
+        duration: u32,
+        /// The scale of the effect.
+        scale: f32,
+        /// Whether the effect is on a platform that moves.
+        moving_platform: bool,
+        /// The id under which the effect is removed again, see
+        /// [`EventKind::EffectGroundRemove`].
+        tracking_id: u32,
+    },
+
+    /// A graphical effect on the ground has been stopped.
+    EffectGroundRemove { tracking_id: u32 },
+
+    /// A graphical effect has been played around an agent.
+    ///
+    /// This is what arcdps writes instead of [`EventKind::EffectAgent`] since 2025-05-26.
+    EffectAgentCreate {
+        /// The agent that caused this effect.
+        source_agent_addr: u64,
+        /// The agent that the effect is attached to.
+        destination_agent_addr: u64,
+        /// The id of the effect.
+        ///
+        /// The id is volatile and depends on the game build.
+        effect_id: u32,
+        /// How long (in milliseconds) the effect lasts. If this is zero, the effect may have a
+        /// fixed duration.
+        duration: u32,
+        /// The id under which the effect is removed again, see
+        /// [`EventKind::EffectAgentRemove`].
+        tracking_id: u32,
+    },
+
+    /// A graphical effect around an agent has been stopped.
+    EffectAgentRemove { agent_addr: u64, tracking_id: u32 },
+
+    /// An effect has been applied to a missile.
+    MissileEffect {
+        /// The owner of the missile.
+        agent_addr: u64,
+        effect_id: u32,
+        duration: u32,
+        /// The tracking id of the missile.
+        tracking_id: u32,
+    },
+
+    /// The address of a player has changed.
+    ///
+    /// This happens after the spawn, when the historical data of the player is loaded.
+    AddrChange { old_addr: u64, new_addr: u64 },
+
+    /// The map has changed.
+    MapChange {
+        map_id: u64,
+        old_map_id: u64,
+        map_type: i32,
+    },
+
+    /// The agent has transformed.
+    ///
+    /// A `transformation_id` of 0 means that the agent is not transformed any more.
+    Transformation {
+        agent_addr: u64,
+        transformation_id: u32,
+        duration: i32,
+    },
+
+    /// The agent has entered or left stealth.
+    StealthChange { agent_addr: u64, stealthed: bool },
+
+    /// The gadget plays a model animation.
+    GadgetAnimation { agent_addr: u64, token: u64 },
+
+    /// The name of the gadget is now shown or hidden.
+    GadgetName { agent_addr: u64, visible: bool },
+
+    /// A server tick report, written every 25 ticks.
+    Tick {
+        /// The current (extrapolated) tick.
+        tick: u64,
+        /// The ticks since the last real tick update.
+        since_update: u64,
+        /// The ping of the recording player in milliseconds.
+        ping: i32,
+    },
+
+    /// The agent has teleported to the given position.
+    Teleport {
+        agent_addr: u64,
+        x: f32,
+        y: f32,
+        z: f32,
+    },
+
+    /// The agent has left the ground (`airborne`) or has landed again.
+    Jump { agent_addr: u64, airborne: bool },
+
+    /// The agent starts (`start`) or stops to fly to the given position.
+    FlyTo {
+        agent_addr: u64,
+        x: f32,
+        y: f32,
+        z: f32,
+        speed: f32,
+        start: bool,
+    },
+
+    /// The animation speed of the agent has changed.
+    AnimationSpeed { agent_addr: u64, speed: f32 },
 }
 
 /// A higher-level representation of a combat event.
@@ -638,6 +828,204 @@ impl TryFrom<&raw::CbtEvent> for Event {
                     }
                 }
             },
+            // Since 2026, arcdps writes skill activations and buff changes as statechanges of
+            // their own instead of as plain combat events. They mean the same, so they become the
+            // same events.
+            CbtStateChange::AnimationStart => EventKind::SkillUse {
+                source_agent_addr: raw_event.src_agent,
+                skill_id: raw_event.skillid,
+                activation: Activation::Normal(raw_event.value),
+            },
+            CbtStateChange::AnimationStop => EventKind::SkillUse {
+                source_agent_addr: raw_event.src_agent,
+                skill_id: raw_event.skillid,
+                activation: stop_activation(raw_event)?,
+            },
+            CbtStateChange::BuffApply => EventKind::BuffApplication {
+                source_agent_addr: raw_event.src_agent,
+                destination_agent_addr: raw_event.dst_agent,
+                buff_id: raw_event.skillid,
+                duration: raw_event.value,
+                overstack: raw_event.overstack_value,
+                stack_id: raw_event.padding_end,
+            },
+            CbtStateChange::BuffRemoveSingle | CbtStateChange::BuffRemoveAll => {
+                EventKind::BuffRemove {
+                    source_agent_addr: raw_event.src_agent,
+                    destination_agent_addr: raw_event.dst_agent,
+                    buff_id: raw_event.skillid,
+                    total_duration: raw_event.value,
+                    longest_stack: raw_event.buff_dmg,
+                    removal: match raw::CbtBuffRemove::from_u8(raw_event.is_buffremove) {
+                        Some(raw::CbtBuffRemove::None) | None => {
+                            return Err(FromRawEventError::ParseError(
+                                raw::ParseError::InvalidData,
+                            ))
+                        }
+                        Some(removal) => removal,
+                    },
+                }
+            }
+            CbtStateChange::BuffChange => EventKind::BuffChange {
+                agent_addr: raw_event.dst_agent,
+                buff_id: raw_event.skillid,
+                stack_id: raw_event.padding_end,
+                duration_change: raw_event.value,
+                new_duration: raw_event.overstack_value,
+            },
+            CbtStateChange::MissileCreate => {
+                let bytes = Bytes::from(raw_event);
+                let [x, y, z] = bytes.position(Bytes::VALUE);
+                EventKind::MissileCreate {
+                    source_agent_addr: raw_event.src_agent,
+                    x,
+                    y,
+                    z,
+                    skill_id: raw_event.skillid,
+                    skin_id: raw_event.overstack_value,
+                    tracking_id: raw_event.padding_end,
+                }
+            }
+            CbtStateChange::MissileLaunch => {
+                let bytes = Bytes::from(raw_event);
+                let [target_x, target_y, target_z] = bytes.position(Bytes::VALUE);
+                let [x, y, z] = bytes.position(Bytes::VALUE + 6);
+                EventKind::MissileLaunch {
+                    source_agent_addr: raw_event.src_agent,
+                    target_agent_addr: raw_event.dst_agent,
+                    target_x,
+                    target_y,
+                    target_z,
+                    x,
+                    y,
+                    z,
+                    skill_id: raw_event.skillid,
+                    speed: bytes.i16_at(Bytes::IS_SHIELDS),
+                    motion_radius: bytes.i16_at(Bytes::RESULT),
+                    first_launch: raw_event.is_flanking != 0,
+                    tracking_id: raw_event.padding_end,
+                }
+            }
+            CbtStateChange::MissileRemove => {
+                let [x, y, z] = Bytes::from(raw_event).position(Bytes::BUFF_DMG);
+                EventKind::MissileRemove {
+                    source_agent_addr: raw_event.src_agent,
+                    x,
+                    y,
+                    z,
+                    skill_id: raw_event.skillid,
+                    friendly_fire_damage: raw_event.value,
+                    hit: raw_event.is_flanking != 0,
+                    tracking_id: raw_event.padding_end,
+                }
+            }
+            CbtStateChange::EffectGroundCreate => {
+                let bytes = Bytes::from(raw_event);
+                let [x, y, z] = bytes.position(Bytes::DST_AGENT);
+                let scale = bytes.i16_at(Bytes::IS_SHIELDS);
+                EventKind::EffectGroundCreate {
+                    source_agent_addr: raw_event.src_agent,
+                    x,
+                    y,
+                    z,
+                    orientation_x: bytes.i16_at(Bytes::DST_AGENT + 6),
+                    orientation_y: bytes.i16_at(Bytes::DST_AGENT + 8),
+                    orientation_z: bytes.i16_at(Bytes::DST_AGENT + 10),
+                    effect_id: raw_event.skillid,
+                    duration: bytes.u32_at(Bytes::IFF),
+                    scale: if scale == 0 {
+                        1.0
+                    } else {
+                        f32::from(scale) / 1000.0
+                    },
+                    moving_platform: raw_event.is_flanking != 0,
+                    tracking_id: raw_event.padding_end,
+                }
+            }
+            CbtStateChange::EffectGroundRemove => EventKind::EffectGroundRemove {
+                tracking_id: raw_event.padding_end,
+            },
+            CbtStateChange::EffectAgentCreate => EventKind::EffectAgentCreate {
+                source_agent_addr: raw_event.src_agent,
+                destination_agent_addr: raw_event.dst_agent,
+                effect_id: raw_event.skillid,
+                duration: Bytes::from(raw_event).u32_at(Bytes::IFF),
+                tracking_id: raw_event.padding_end,
+            },
+            CbtStateChange::EffectAgentRemove => EventKind::EffectAgentRemove {
+                agent_addr: raw_event.src_agent,
+                tracking_id: raw_event.padding_end,
+            },
+            CbtStateChange::MissileEffect => EventKind::MissileEffect {
+                agent_addr: raw_event.dst_agent,
+                effect_id: raw_event.skillid,
+                duration: raw_event.value as u32,
+                tracking_id: raw_event.padding_end,
+            },
+            CbtStateChange::IidChange => EventKind::AddrChange {
+                old_addr: raw_event.src_agent,
+                new_addr: raw_event.dst_agent,
+            },
+            CbtStateChange::MapChange => EventKind::MapChange {
+                map_id: raw_event.src_agent,
+                old_map_id: raw_event.dst_agent,
+                map_type: raw_event.value,
+            },
+            CbtStateChange::Transformation => EventKind::Transformation {
+                agent_addr: raw_event.src_agent,
+                transformation_id: raw_event.skillid,
+                duration: raw_event.value,
+            },
+            CbtStateChange::StealthChange => EventKind::StealthChange {
+                agent_addr: raw_event.src_agent,
+                stealthed: raw_event.dst_agent == 1,
+            },
+            CbtStateChange::GadgetAnimation => EventKind::GadgetAnimation {
+                agent_addr: raw_event.src_agent,
+                token: raw_event.dst_agent,
+            },
+            CbtStateChange::GadgetName => EventKind::GadgetName {
+                agent_addr: raw_event.src_agent,
+                visible: raw_event.dst_agent == 1,
+            },
+            CbtStateChange::Tick => EventKind::Tick {
+                tick: raw_event.src_agent,
+                since_update: raw_event.dst_agent,
+                ping: raw_event.value,
+            },
+            CbtStateChange::Teleport => {
+                let bytes = Bytes::from(raw_event);
+                EventKind::Teleport {
+                    agent_addr: raw_event.src_agent,
+                    x: bytes.f32_at(Bytes::DST_AGENT),
+                    y: bytes.f32_at(Bytes::DST_AGENT + 4),
+                    z: bytes.f32_at(Bytes::DST_AGENT + 8),
+                }
+            }
+            CbtStateChange::Jump => EventKind::Jump {
+                agent_addr: raw_event.src_agent,
+                airborne: raw_event.dst_agent == 1,
+            },
+            CbtStateChange::FlyTo => {
+                let bytes = Bytes::from(raw_event);
+                let [x, y, z] = bytes.position(Bytes::DST_AGENT);
+                EventKind::FlyTo {
+                    agent_addr: raw_event.src_agent,
+                    x,
+                    y,
+                    z,
+                    speed: f32::from(bytes.i16_at(Bytes::DST_AGENT + 6)) * 10.0,
+                    start: raw_event.is_flanking != 0,
+                }
+            }
+            CbtStateChange::AnimationSpeed => EventKind::AnimationSpeed {
+                agent_addr: raw_event.src_agent,
+                speed: Bytes::from(raw_event).f32_at(Bytes::VALUE),
+            },
+            // The README says "internal use", so if we find one, we treat it as an error.
+            CbtStateChange::EarlyExit => {
+                return Err(FromRawEventError::UnexpectedInternalEvent)
+            }
             // XXX: implement proper handling of those events!
             CbtStateChange::BuffInfo
             | CbtStateChange::BuffFormula
@@ -647,6 +1035,17 @@ impl TryFrom<&raw::CbtEvent> for Event {
             | CbtStateChange::BreakbarPercent
             | CbtStateChange::RateHealth
             | CbtStateChange::IdToGuid
+            | CbtStateChange::WvwTeams
+            | CbtStateChange::WvwObjectiveStatus
+            | CbtStateChange::GadgetCaptureOutlineShow
+            | CbtStateChange::GadgetCaptureSplitPercent
+            | CbtStateChange::GadgetCaptureOutlineHide
+            | CbtStateChange::GadgetCaptureOutlinePoint
+            | CbtStateChange::PvpScoreUpdate
+            // Undocumented client data:
+            | CbtStateChange::GadgetModelInfo
+            | CbtStateChange::AgentInfo
+            | CbtStateChange::AbilityStep
             // Probably not too useful for us:
             | CbtStateChange::Extension
             | CbtStateChange::ApiDelayed
@@ -690,10 +1089,64 @@ fn check_activation(raw_event: &raw::CbtEvent) -> Result<EventKind, FromRawEvent
                 CbtActivation::CancelFire => Activation::CancelFire(raw_event.value),
                 CbtActivation::CancelCancel => Activation::CancelCancel(raw_event.value),
                 CbtActivation::Reset => Activation::Reset,
+                CbtActivation::NoData => Activation::NoData(raw_event.value),
                 // Already checked and handled above
                 CbtActivation::None => unreachable!(),
             },
         }),
+    }
+}
+
+/// Returns how the animation of an [`AnimationStop`][raw::CbtStateChange::AnimationStop] ended.
+fn stop_activation(raw_event: &raw::CbtEvent) -> Result<Activation, FromRawEventError> {
+    use crate::raw::CbtActivation;
+
+    match CbtActivation::from_u8(raw_event.is_activation) {
+        Some(CbtActivation::CancelFire) => Ok(Activation::CancelFire(raw_event.value)),
+        Some(CbtActivation::CancelCancel) => Ok(Activation::CancelCancel(raw_event.value)),
+        Some(CbtActivation::Reset) => Ok(Activation::Reset),
+        Some(CbtActivation::NoData) => Ok(Activation::NoData(raw_event.value)),
+        // Those start an animation, they cannot stop one.
+        Some(CbtActivation::None | CbtActivation::Normal | CbtActivation::Quickness) | None => {
+            Err(FromRawEventError::ParseError(raw::ParseError::InvalidData))
+        }
+    }
+}
+
+/// The bytes of a raw event, to read the values that arcdps stores across its fields.
+struct Bytes([u8; raw::CbtEvent::SIZE]);
+
+impl From<&raw::CbtEvent> for Bytes {
+    fn from(raw_event: &raw::CbtEvent) -> Self {
+        Self(raw_event.to_bytes())
+    }
+}
+
+impl Bytes {
+    const DST_AGENT: usize = 16;
+    const VALUE: usize = 24;
+    const BUFF_DMG: usize = 28;
+    const IFF: usize = 48;
+    const RESULT: usize = 50;
+    const IS_SHIELDS: usize = 58;
+
+    fn i16_at(&self, offset: usize) -> i16 {
+        i16::from_le_bytes([self.0[offset], self.0[offset + 1]])
+    }
+
+    fn u32_at(&self, offset: usize) -> u32 {
+        let mut bytes = [0; 4];
+        bytes.copy_from_slice(&self.0[offset..offset + 4]);
+        u32::from_le_bytes(bytes)
+    }
+
+    fn f32_at(&self, offset: usize) -> f32 {
+        f32::from_bits(self.u32_at(offset))
+    }
+
+    /// Reads a position that arcdps stored as `int16[3]`, divided by 10.
+    fn position(&self, offset: usize) -> [f32; 3] {
+        [0, 2, 4].map(|coordinate| f32::from(self.i16_at(offset + coordinate)) * 10.0)
     }
 }
 
@@ -867,4 +1320,7 @@ pub enum Activation {
     CancelCancel(i32),
     /// The channel was completed successfully.
     Reset,
+    /// Like [`CancelFire`][Activation::CancelFire], but the expected duration of the skill was
+    /// zero or uncertain.
+    NoData(i32),
 }
