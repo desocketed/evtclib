@@ -9,7 +9,7 @@ use std::{
 
 use num_traits::FromPrimitive as _;
 
-use super::{raw, Agent, Event, EvtcError, Log};
+use super::{event::FromRawEventError, raw, Agent, Event, EvtcError, Log, ParseReport};
 
 /// Main function to turn a low-level [`Evtc`][raw::Evtc] to a high-level [`Log`][Log].
 ///
@@ -23,8 +23,13 @@ use super::{raw, Agent, Event, EvtcError, Log};
 /// Note that the structures are quite different, so this function does not consume the given
 /// [`Evtc`][raw::Evtc].
 pub fn process(data: &raw::Evtc) -> Result<Log, EvtcError> {
+    let mut report = ParseReport {
+        arcdps_build: data.header.arcdps_build.clone(),
+        revision: data.header.revision,
+        ..Default::default()
+    };
     // Prepare "augmented" agents
-    let mut agents = setup_agents(data)?;
+    let mut agents = setup_agents(data, &mut report);
     // We sort the agents so we can do a binary search later in get_agent_by_addr. The order is not
     // really defined or important anyway, so we can just choose whatever works best here.
     agents.sort_by_key(Agent::addr);
@@ -34,17 +39,31 @@ pub fn process(data: &raw::Evtc) -> Result<Log, EvtcError> {
     // Set the master addr field
     set_agent_masters(data, &mut agents)?;
 
-    let events = data
-        .events
-        .iter()
-        .filter_map(|e| Event::try_from(e).ok())
-        .collect();
+    let mut events = Vec::with_capacity(data.events.len());
+    for raw_event in &data.events {
+        match Event::try_from(raw_event) {
+            Ok(event) => events.push(event),
+            Err(FromRawEventError::ParseError(raw::ParseError::UnknownStateChange(id))) => {
+                *report.unknown_statechanges.entry(id).or_default() += 1;
+            }
+            Err(err) => *report.skipped_events.entry(skip_reason(&err)).or_default() += 1,
+        }
+    }
 
     Ok(Log {
         agents,
         events,
         boss_id: data.header.combat_id,
+        report,
     })
+}
+
+/// Why an event is skipped, the same text for all events skipped for the same reason.
+fn skip_reason(err: &FromRawEventError) -> String {
+    match err {
+        FromRawEventError::UnknownStateChange(statechange) => format!("{statechange:?}"),
+        other => other.to_string(),
+    }
 }
 
 /// Indicates the given compression method for the file.
@@ -104,8 +123,29 @@ pub fn process_file<P: AsRef<Path>>(path: P, compression: Compression) -> Result
     process_stream(buffered, compression)
 }
 
-fn setup_agents(data: &raw::Evtc) -> Result<Vec<Agent>, EvtcError> {
-    data.agents.iter().map(Agent::try_from).collect()
+/// The agents of the log. A player of an elite specialization evtclib does not know yet is
+/// kept without one; an agent that cannot be read at all is left out. Both are counted in
+/// `report`.
+fn setup_agents(data: &raw::Evtc, report: &mut ParseReport) -> Vec<Agent> {
+    let mut agents = Vec::with_capacity(data.agents.len());
+    for raw_agent in &data.agents {
+        let agent = match Agent::try_from(raw_agent) {
+            Err(EvtcError::InvalidEliteSpec(id)) => {
+                *report.unknown_elite_specs.entry(id).or_default() += 1;
+                let core = raw::Agent {
+                    is_elite: 0,
+                    ..raw_agent.clone()
+                };
+                Agent::try_from(&core)
+            }
+            agent => agent,
+        };
+        match agent {
+            Ok(agent) => agents.push(agent),
+            Err(err) => *report.skipped_agents.entry(err.to_string()).or_default() += 1,
+        }
+    }
+    agents
 }
 
 fn get_agent_by_addr(agents: &mut [Agent], addr: u64) -> Option<&mut Agent> {

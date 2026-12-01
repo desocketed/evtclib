@@ -253,6 +253,47 @@ fn truncated_file() {
     }
 }
 
+/// A player of an elite specialization that is newer than evtclib stays in the log, without
+/// one; an agent of an unknown profession is left out. Neither fails the log.
+#[test]
+fn unknown_specializations_are_reported() {
+    let mut raw_log = raw::parse_file(&file(1, &[combat(100, 7, 0)])[..]).unwrap();
+    let boss = raw_log.agents[0].clone();
+    let player = |addr: u64, prof: u32, elite: u32| {
+        let mut name = [0u8; 64];
+        name[..13].copy_from_slice(b"Char\0:Acc.12\0");
+        name[13] = b'1';
+        raw::Agent {
+            addr,
+            prof,
+            is_elite: elite,
+            name,
+            ..boss.clone()
+        }
+    };
+    raw_log.agents.push(player(2000, 1, 99_999));
+    raw_log.agents.push(player(3000, 99, 0));
+
+    let log = evtclib::process(&raw_log).unwrap();
+    let kept = log.agent_by_addr(2000).unwrap().as_player().unwrap();
+    assert_eq!(kept.elite(), None);
+    assert_eq!(kept.character_name(), "Char");
+    assert!(log.agent_by_addr(3000).is_none());
+
+    let report = log.report();
+    let specs = std::collections::BTreeMap::from([(99_999, 1)]);
+    assert_eq!(report.unknown_elite_specs, specs);
+    assert_eq!(report.skipped_agents.values().sum::<usize>(), 1);
+    let text = report.to_string();
+    let expected = [
+        "unknown elite specializations 99999",
+        "1 agents left out: invalid profession id: 99",
+    ];
+    for part in expected {
+        assert!(text.contains(part), "{}", text);
+    }
+}
+
 /// arcdps asks to skip the statechanges that a parser does not know. They stay in the raw log,
 /// but must not become events and must not be read as if they were combat events.
 #[test]
@@ -284,6 +325,13 @@ fn unknown_statechange_is_skipped() {
         assert_eq!(agent.first_aware(), 100);
         assert_eq!(agent.last_aware(), 200);
         assert_eq!(agent.master_agent(), None);
+
+        // and the report counts them
+        let report = log.report();
+        let counts = std::collections::BTreeMap::from([(statechange, 2)]);
+        assert_eq!(report.unknown_statechanges, counts);
+        assert!(!report.knows_all());
+        assert!(report.to_string().contains(&format!("{} (2)", statechange)));
     }
 }
 

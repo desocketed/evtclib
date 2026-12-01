@@ -109,6 +109,9 @@ pub use gamedata::{EliteSpec, Encounter, GameMode, Profession};
 pub mod analyzers;
 pub use analyzers::{Analyzer, Outcome};
 
+mod report;
+pub use report::ParseReport;
+
 /// Any error that can occur during the processing of evtc files.
 #[derive(Error, Debug)]
 pub enum EvtcError {
@@ -145,9 +148,16 @@ pub struct Log {
     agents: Vec<Agent>,
     events: Vec<Event>,
     boss_id: u16,
+    report: ParseReport,
 }
 
 impl Log {
+    /// What processing the raw log left out, and the arcdps build and file revision.
+    #[inline]
+    pub fn report(&self) -> &ParseReport {
+        &self.report
+    }
+
     /// Return all agents present in this log.
     #[inline]
     pub fn agents(&self) -> &[Agent] {

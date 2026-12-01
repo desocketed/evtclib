@@ -66,6 +66,65 @@ fn sample(file: &str) -> Option<PathBuf> {
     }
 }
 
+/// Every log in the samples, in `../incoming-2026`, next to the replay in `../main`, and under
+/// the directory named by `EVTCLIB_LOGS` (an arcdps log folder, say): each one is read, and
+/// its report printed. Only the report goes out, never a name of the log's players. The
+/// samples must hold nothing that evtclib does not know.
+#[test]
+fn every_log_reads() {
+    fn logs(directory: PathBuf, found: &mut Vec<PathBuf>) {
+        let Ok(entries) = std::fs::read_dir(&directory) else {
+            return;
+        };
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if path.is_dir() {
+                logs(path, found);
+            } else if path
+                .extension()
+                .is_some_and(|ext| ext == "zevtc" || ext == "evtc")
+            {
+                found.push(path);
+            }
+        }
+    }
+
+    let root = PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/.."));
+    let samples = env::var_os("EVTCLIB_SAMPLES")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| root.join("samples"));
+    let mut found = Vec::new();
+    logs(samples, &mut found);
+    let known = found.len();
+    logs(root.join("incoming-2026"), &mut found);
+    let replay = std::fs::read_dir(root.join("main")).into_iter().flatten();
+    for entry in replay.flatten() {
+        if entry.path().extension().is_some_and(|ext| ext == "zevtc") {
+            found.push(entry.path());
+        }
+    }
+    if let Some(directory) = env::var_os("EVTCLIB_LOGS") {
+        logs(PathBuf::from(directory), &mut found);
+    }
+    if found.is_empty() {
+        println!("SKIPPED: no logs found");
+    }
+
+    for (index, path) in found.iter().enumerate() {
+        let compression = match path.extension().is_some_and(|ext| ext == "zevtc") {
+            true => evtclib::Compression::Zip,
+            false => evtclib::Compression::None,
+        };
+        let log = evtclib::process_file(path, compression)
+            .unwrap_or_else(|err| panic!("{}: {}", path.display(), err));
+        let name = path.file_name().unwrap().to_string_lossy();
+        println!("{}: {}", name, log.report());
+        if index < known {
+            assert!(log.report().knows_all(), "{}: {}", name, log.report());
+        }
+    }
+}
+
 fn is_player(log: &Log, addr: u64) -> bool {
     log.agent_by_addr(addr)
         .is_some_and(|agent| agent.as_player().is_some())
