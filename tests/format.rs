@@ -201,10 +201,13 @@ fn revision_decides_the_event_layout() {
     assert_eq!(old.header.revision, 0);
     assert_eq!(old.events[0].is_statechange, 4);
 
-    assert!(matches!(
-        raw::parse_file(&file(2, &[bytes])[..]),
-        Err(raw::ParseError::UnknownRevision(2))
-    ));
+    // A revision newer than 1 is read like 1, and says so in the report
+    let newer = raw::parse_file(&file(2, &[bytes])[..]).unwrap();
+    assert_eq!(newer.header.revision, 2);
+    assert_eq!(newer.events[0].is_statechange, 5);
+    let log = evtclib::process(&newer).unwrap();
+    assert_eq!(log.report().revision, 2);
+    assert!(log.report().to_string().contains("revision 2, read as 1"));
 }
 
 #[test]

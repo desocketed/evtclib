@@ -152,6 +152,9 @@ pub enum ParseError {
     #[error("malformed header")]
     MalformedHeader,
     /// The revision used by the file is not known.
+    ///
+    /// No longer returned: revisions past 1 are read as 1, and
+    /// [`ParseReport::revision`][crate::ParseReport::revision] tells.
     #[error("unknown revision: {0}")]
     UnknownRevision(u8),
     /// The event contains a statechange that we don't know about.
@@ -481,10 +484,11 @@ pub fn finish_parsing<R: Read>(partial: PartialEvtc, input: R) -> ParseResult<Ev
     // actually use parse_event_rev* here. That is because we require a lifetime bound of
     //   for<'r> fn(&'r mut R) -> ParseResult
     // which we cannot get by just plugging in parse_event_rev*.
+    // arcdps only ever added revision 1 so far; a later revision is read the same, as arcdps
+    // keeps new data in fields and statechanges that older readers skip.
     let events = match partial.header.revision {
         0 => parse_events(input, |r| parse_event_rev0(r))?,
-        1 => parse_events(input, |r| parse_event_rev1(r))?,
-        x => return Err(ParseError::UnknownRevision(x)),
+        _ => parse_events(input, |r| parse_event_rev1(r))?,
     };
 
     Ok(Evtc {
