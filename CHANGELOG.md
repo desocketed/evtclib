@@ -6,6 +6,14 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- `Log::report` and `ParseReport`: the arcdps build and file revision of a log, and what
+  processing skipped, by why: unknown statechange ids, known events that are not modelled,
+  unknown elite specializations and agents that could not be read.
+- Logs of a file revision past 1 are read as revision 1 instead of failing with
+  `ParseError::UnknownRevision`.
+- A player of an unknown elite specialization is kept, without one, and an agent that cannot
+  be read is left out, instead of failing the whole log.
+
 - Raw statechange definitions for `STATRESET`, `EXTENSION`,
   `APIDELAYED`, `INSTANCESTART`, `RATEHEALTH`,
   `LAST90BEFOREDOWN`, `EFFECT`, `IDTOGUID`, `LOGNPCUPDATE`,
