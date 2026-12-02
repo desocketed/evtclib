@@ -55,7 +55,21 @@ pub fn process(data: &raw::Evtc) -> Result<Log, EvtcError> {
         events,
         boss_id: data.header.combat_id,
         report,
+        skills: skill_names(data),
     })
+}
+
+/// The skill table's named entries, sorted by id.
+fn skill_names(data: &raw::Evtc) -> Vec<(u32, String)> {
+    let mut skills: Vec<(u32, String)> = data
+        .skills
+        .iter()
+        .filter_map(|skill| Some((skill.id as u32, skill.name_string()?)))
+        .filter(|(_, name)| !name.is_empty())
+        .collect();
+    skills.sort_by_key(|(id, _)| *id);
+    skills.dedup_by_key(|(id, _)| *id);
+    skills
 }
 
 /// Why an event is skipped, the same text for all events skipped for the same reason.

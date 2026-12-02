@@ -149,6 +149,8 @@ pub struct Log {
     events: Vec<Event>,
     boss_id: u16,
     report: ParseReport,
+    // The skill table from the header, sorted by id for skill_name's search.
+    skills: Vec<(u32, String)>,
 }
 
 impl Log {
@@ -156,6 +158,14 @@ impl Log {
     #[inline]
     pub fn report(&self) -> &ParseReport {
         &self.report
+    }
+
+    /// The name the log's skill table gives a skill id, if it has one.
+    pub fn skill_name(&self, id: u32) -> Option<&str> {
+        self.skills
+            .binary_search_by_key(&id, |(skill, _)| *skill)
+            .ok()
+            .map(|i| self.skills[i].1.as_str())
     }
 
     /// Return all agents present in this log.
