@@ -550,6 +550,7 @@ fn buff_statechanges_are_buff_events() {
             total_duration: 3000,
             longest_stack: 0,
             removal,
+            stack_id: 42,
         };
         assert_eq!(with(&[(at::IS_BUFFREMOVE, &[is_buffremove])]), remove);
         assert_eq!(

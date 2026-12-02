@@ -134,6 +134,8 @@ pub enum EventKind {
         total_duration: i32,
         longest_stack: i32,
         removal: raw::CbtBuffRemove,
+        /// The removed stack, for single and manual removes.
+        stack_id: u32,
     },
 
     /// Initial buff
@@ -142,6 +144,7 @@ pub enum EventKind {
         destination_agent_addr: u64,
         buff_id: u32,
         duration: i32,
+        stack_id: u32,
     },
 
     /// Mark the given buff stack as active.
@@ -723,6 +726,7 @@ impl TryFrom<&raw::CbtEvent> for Event {
                 destination_agent_addr: raw_event.dst_agent,
                 buff_id: raw_event.skillid,
                 duration: raw_event.value,
+                stack_id: raw_event.padding_end,
             },
             // The README says "internal use, won't see anywhere", so if we find one, we treat it
             // as an error.
@@ -855,6 +859,7 @@ impl TryFrom<&raw::CbtEvent> for Event {
                     buff_id: raw_event.skillid,
                     total_duration: raw_event.value,
                     longest_stack: raw_event.buff_dmg,
+                    stack_id: raw_event.padding_end,
                     removal: match raw::CbtBuffRemove::from_u8(raw_event.is_buffremove) {
                         Some(raw::CbtBuffRemove::None) | None => {
                             return Err(FromRawEventError::ParseError(
@@ -1161,6 +1166,7 @@ fn check_buffremove(raw_event: &raw::CbtEvent) -> Result<EventKind, FromRawEvent
             total_duration: raw_event.value,
             longest_stack: raw_event.buff_dmg,
             removal: CbtBuffRemove::All,
+            stack_id: raw_event.padding_end,
         }),
         CbtBuffRemove::Single => Ok(EventKind::BuffRemove {
             source_agent_addr: raw_event.src_agent,
@@ -1169,6 +1175,7 @@ fn check_buffremove(raw_event: &raw::CbtEvent) -> Result<EventKind, FromRawEvent
             total_duration: raw_event.value,
             longest_stack: raw_event.buff_dmg,
             removal: CbtBuffRemove::Single,
+            stack_id: raw_event.padding_end,
         }),
         CbtBuffRemove::Manual => Ok(EventKind::BuffRemove {
             source_agent_addr: raw_event.src_agent,
@@ -1177,6 +1184,7 @@ fn check_buffremove(raw_event: &raw::CbtEvent) -> Result<EventKind, FromRawEvent
             total_duration: raw_event.value,
             longest_stack: raw_event.buff_dmg,
             removal: CbtBuffRemove::Manual,
+            stack_id: raw_event.padding_end,
         }),
         _ => check_damage(raw_event),
     }

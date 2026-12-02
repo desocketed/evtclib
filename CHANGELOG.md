@@ -6,6 +6,8 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- `EventKind::BuffRemove` and `EventKind::BuffInitial` carry the `stack_id` of the stack, so a
+  single remove can be matched to the stack it removes.
 - `Log::report` and `ParseReport`: the arcdps build and file revision of a log, and what
   processing skipped, by why: unknown statechange ids, known events that are not modelled,
   unknown elite specializations and agents that could not be read.
