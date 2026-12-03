@@ -237,11 +237,9 @@ pub fn parse_agent<R: Read>(mut input: R) -> ParseResult<Agent> {
     let toughness = input.read_i16::<LittleEndian>()?;
     let concentration = input.read_i16::<LittleEndian>()?;
     let healing = input.read_i16::<LittleEndian>()?;
-    // First padding.
-    input.read_i16::<LittleEndian>()?;
+    let hitbox_width = input.read_u16::<LittleEndian>()?;
     let condition = input.read_i16::<LittleEndian>()?;
-    // Second padding.
-    input.read_i16::<LittleEndian>()?;
+    let hitbox_height = input.read_u16::<LittleEndian>()?;
     let mut name = [0; 64];
     input.read_exact(&mut name)?;
 
@@ -258,7 +256,9 @@ pub fn parse_agent<R: Read>(mut input: R) -> ParseResult<Agent> {
         toughness,
         concentration,
         healing,
+        hitbox_width,
         condition,
+        hitbox_height,
         name,
     })
 }

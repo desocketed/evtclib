@@ -398,6 +398,15 @@ pub struct Agent<Kind = ()> {
     #[getset(get_copy = "pub", set = "pub(crate)")]
     master_agent: Option<u64>,
 
+    // The hitbox comes last, so that agents serialized before it was kept still deserialize.
+    /// The width of this agent's hitbox, in game units (inches); 0 where arcdps gave none.
+    #[getset(get_copy = "pub", set = "pub(crate)")]
+    hitbox_width: u16,
+
+    /// The height of this agent's hitbox, in game units (inches); 0 where arcdps gave none.
+    #[getset(get_copy = "pub", set = "pub(crate)")]
+    hitbox_height: u16,
+
     #[cfg_attr(feature = "serde", serde(skip_serializing))]
     phantom_data: PhantomData<Kind>,
 }
@@ -428,6 +437,8 @@ impl<'de> serde::Deserialize<'de> for Agent {
             Concentration,
             Healing,
             Condition,
+            HitboxWidth,
+            HitboxHeight,
             InstanceId,
             FirstAware,
             LastAware,
@@ -474,6 +485,9 @@ impl<'de> serde::Deserialize<'de> for Agent {
                 let master_agent = seq
                     .next_element()?
                     .ok_or_else(|| de::Error::invalid_length(9, &self))?;
+                // Agents serialized before the hitbox was kept end here.
+                let hitbox_width = seq.next_element()?.unwrap_or(0);
+                let hitbox_height = seq.next_element()?.unwrap_or(0);
 
                 Ok(Agent {
                     addr,
@@ -482,6 +496,8 @@ impl<'de> serde::Deserialize<'de> for Agent {
                     concentration,
                     healing,
                     condition,
+                    hitbox_width,
+                    hitbox_height,
                     instance_id,
                     first_aware,
                     last_aware,
@@ -501,6 +517,8 @@ impl<'de> serde::Deserialize<'de> for Agent {
                 let mut first_aware = None;
                 let mut last_aware = None;
                 let mut master_agent = None;
+                let mut hitbox_width = None;
+                let mut hitbox_height = None;
 
                 while let Some(key) = map.next_key()? {
                     match key {
@@ -540,6 +558,18 @@ impl<'de> serde::Deserialize<'de> for Agent {
                             }
                             condition = Some(map.next_value()?);
                         }
+                        Field::HitboxWidth => {
+                            if hitbox_width.is_some() {
+                                return Err(de::Error::duplicate_field("hitbox_width"));
+                            }
+                            hitbox_width = Some(map.next_value()?);
+                        }
+                        Field::HitboxHeight => {
+                            if hitbox_height.is_some() {
+                                return Err(de::Error::duplicate_field("hitbox_height"));
+                            }
+                            hitbox_height = Some(map.next_value()?);
+                        }
                         Field::InstanceId => {
                             if instance_id.is_some() {
                                 return Err(de::Error::duplicate_field("instance_id"));
@@ -575,6 +605,9 @@ impl<'de> serde::Deserialize<'de> for Agent {
                         .ok_or_else(|| de::Error::missing_field("concentration"))?,
                     healing: healing.ok_or_else(|| de::Error::missing_field("healing"))?,
                     condition: condition.ok_or_else(|| de::Error::missing_field("condition"))?,
+                    // Missing from agents serialized before the hitbox was kept.
+                    hitbox_width: hitbox_width.unwrap_or(0),
+                    hitbox_height: hitbox_height.unwrap_or(0),
                     instance_id: instance_id
                         .ok_or_else(|| de::Error::missing_field("instance_id"))?,
                     first_aware: first_aware
@@ -598,6 +631,8 @@ impl<'de> serde::Deserialize<'de> for Agent {
             "first_aware",
             "last_aware",
             "master_agent",
+            "hitbox_width",
+            "hitbox_height",
         ];
         deserializer.deserialize_struct("Agent", FIELDS, AgentVisitor)
     }
@@ -616,6 +651,8 @@ impl TryFrom<&raw::Agent> for Agent {
             concentration: raw_agent.concentration,
             healing: raw_agent.healing,
             condition: raw_agent.condition,
+            hitbox_width: raw_agent.hitbox_width,
+            hitbox_height: raw_agent.hitbox_height,
             instance_id: 0,
             first_aware: 0,
             last_aware: u64::MAX,
@@ -806,6 +843,8 @@ mod tests {
             concentration: -14,
             healing: -15,
             condition: -16,
+            hitbox_width: 0,
+            hitbox_height: 0,
             instance_id: 1337,
             first_aware: 0,
             last_aware: 0xffffff,
@@ -818,13 +857,13 @@ mod tests {
     fn serialization() {
         let agent = agent();
         let json = serde_json::to_string(&agent).unwrap();
-        let expected = r#"{"addr":3735928559,"kind":{"Character":{"id":3840,"name":"Foo Bar"}},"toughness":-13,"concentration":-14,"healing":-15,"condition":-16,"instance_id":1337,"first_aware":0,"last_aware":16777215,"master_agent":null}"#;
+        let expected = r#"{"addr":3735928559,"kind":{"Character":{"id":3840,"name":"Foo Bar"}},"toughness":-13,"concentration":-14,"healing":-15,"condition":-16,"instance_id":1337,"first_aware":0,"last_aware":16777215,"master_agent":null,"hitbox_width":0,"hitbox_height":0}"#;
         assert_eq!(json, expected);
     }
 
     #[test]
     fn deserialization() {
-        let json = r#"{"addr":3735928559,"kind":{"Character":{"id":3840,"name":"Foo Bar"}},"toughness":-13,"concentration":-14,"healing":-15,"condition":-16,"instance_id":1337,"first_aware":0,"last_aware":16777215,"master_agent":null}"#;
+        let json = r#"{"addr":3735928559,"kind":{"Character":{"id":3840,"name":"Foo Bar"}},"toughness":-13,"concentration":-14,"healing":-15,"condition":-16,"hitbox_width":0,"hitbox_height":0,"instance_id":1337,"first_aware":0,"last_aware":16777215,"master_agent":null}"#;
         let deserialized: Agent = serde_json::from_str(json).unwrap();
         assert_eq!(deserialized, agent());
     }
@@ -832,14 +871,14 @@ mod tests {
     #[test]
     #[should_panic(expected = "missing field `master_agent`")]
     fn deserialization_missing_field() {
-        let json = r#"{"addr":3735928559,"kind":{"Character":{"id":3840,"name":"Foo Bar"}},"toughness":-13,"concentration":-14,"healing":-15,"condition":-16,"instance_id":1337,"first_aware":0,"last_aware":16777215}"#;
+        let json = r#"{"addr":3735928559,"kind":{"Character":{"id":3840,"name":"Foo Bar"}},"toughness":-13,"concentration":-14,"healing":-15,"condition":-16,"hitbox_width":0,"hitbox_height":0,"instance_id":1337,"first_aware":0,"last_aware":16777215}"#;
         serde_json::from_str::<Agent>(json).unwrap();
     }
 
     #[test]
     #[should_panic(expected = "duplicate field `master_agent`")]
     fn deserialization_duplicated_field() {
-        let json = r#"{"addr":3735928559,"kind":{"Character":{"id":3840,"name":"Foo Bar"}},"toughness":-13,"concentration":-14,"healing":-15,"condition":-16,"instance_id":1337,"first_aware":0,"last_aware":16777215,"master_agent":null,"master_agent":null}"#;
+        let json = r#"{"addr":3735928559,"kind":{"Character":{"id":3840,"name":"Foo Bar"}},"toughness":-13,"concentration":-14,"healing":-15,"condition":-16,"hitbox_width":0,"hitbox_height":0,"instance_id":1337,"first_aware":0,"last_aware":16777215,"master_agent":null,"master_agent":null}"#;
         serde_json::from_str::<Agent>(json).unwrap();
     }
 
@@ -848,6 +887,17 @@ mod tests {
         let json = r#"[3735928559,{"Character":{"id":3840,"name":"Foo Bar"}},-13,-14,-15,-16,1337,0,16777215,null]"#;
         let deserialized: Agent = serde_json::from_str(json).unwrap();
         assert_eq!(deserialized, agent());
+    }
+
+    #[test]
+    fn hitbox_round_trip() {
+        let mut agent = agent();
+        agent.set_hitbox_width(240);
+        agent.set_hitbox_height(500);
+        let json = serde_json::to_string(&agent).unwrap();
+        assert_eq!(serde_json::from_str::<Agent>(&json).unwrap(), agent);
+        let seq = r#"[3735928559,{"Character":{"id":3840,"name":"Foo Bar"}},-13,-14,-15,-16,1337,0,16777215,null,240,500]"#;
+        assert_eq!(serde_json::from_str::<Agent>(seq).unwrap(), agent);
     }
 
     #[test]
@@ -860,7 +910,7 @@ mod tests {
     #[test]
     #[should_panic(expected = "trailing characters")]
     fn deserialization_sequence_too_long() {
-        let json = r#"[3735928559,{"Character":{"id":3840,"name":"Foo Bar"}},-13,-14,-15,-16,1337,0,16777215,null,null]"#;
+        let json = r#"[3735928559,{"Character":{"id":3840,"name":"Foo Bar"}},-13,-14,-15,-16,1337,0,16777215,null,0,0,null]"#;
         serde_json::from_str::<Agent>(json).unwrap();
     }
 }

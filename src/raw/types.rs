@@ -713,8 +713,12 @@ pub struct Agent {
     pub concentration: i16,
     /// Healing.
     pub healing: i16,
+    /// Width of the agent's hitbox, in game units (inches).
+    pub hitbox_width: u16,
     /// Condition
     pub condition: i16,
+    /// Height of the agent's hitbox, in game units (inches).
+    pub hitbox_height: u16,
     /// Name/Account combo field.
     pub name: [u8; 64],
 }
@@ -753,7 +757,9 @@ impl Default for Agent {
             toughness: Default::default(),
             concentration: Default::default(),
             healing: Default::default(),
+            hitbox_width: Default::default(),
             condition: Default::default(),
+            hitbox_height: Default::default(),
             name: [0; 64],
         }
     }

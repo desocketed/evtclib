@@ -6,6 +6,8 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- `Agent::hitbox_width` and `Agent::hitbox_height` (and the same fields on `raw::Agent`): the
+  hitbox arcdps writes in the agent table, which was read as padding.
 - `EventKind::BuffRemove` and `EventKind::BuffInitial` carry the `stack_id` of the stack, so a
   single remove can be matched to the stack it removes.
 - `Log::report` and `ParseReport`: the arcdps build and file revision of a log, and what
